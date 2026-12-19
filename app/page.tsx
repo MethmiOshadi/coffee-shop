@@ -711,37 +711,59 @@ export default function HomePage() {
                 </button>
               </div>
 
-              <div className="mt-6 space-y-4 max-h-[60vh] overflow-y-auto pr-1">
+              <div className="mt-6 space-y-3 max-h-[60vh] overflow-y-auto pr-1">
                 {cart.length === 0 ? (
                   <p className="text-xs text-[#8C7A6B] text-center py-12">Your bag is currently empty.</p>
                 ) : (
                   cart.map((c) => (
-                    <div key={c._id} className="flex items-center justify-between border-b border-[#EADFCF]/60 pb-3">
-                      <div className="flex items-center gap-3">
+                    <div
+                      key={c._id}
+                      className="flex items-center justify-between gap-3 rounded-2xl border border-[#EADFCF] bg-white p-3"
+                    >
+                      <div className="flex min-w-0 items-center gap-3">
                         <img
                           src={c.image}
                           alt={c.name}
                           loading="lazy"
                           decoding="async"
-                          className="w-10 h-10 object-cover rounded-lg"
+                          className="h-12 w-12 shrink-0 object-cover rounded-xl"
                         />
-                        <div>
-                          <p className="text-xs font-bold text-[#2C221E]">{c.name}</p>
-                          <p className="text-[10px] text-[#8C7A6B]">Qty: {c.quantity}</p>
+                        <div className="min-w-0">
+                          <p className="truncate text-xs font-bold text-[#2C221E]">{c.name}</p>
+                          <p className="mt-1 text-xs font-extrabold text-[#D4A373]">
+                            LKR {formatPrice(parsePrice(c.price) * c.quantity)}
+                          </p>
+                          <div className="mt-2 flex items-center gap-1.5">
+                            <button
+                              type="button"
+                              onClick={() => updateQuantity(c._id, -1)}
+                              aria-label={`Decrease quantity of ${c.name}`}
+                              className="flex h-6 w-6 items-center justify-center rounded-md border border-[#EADFCF] text-[#2C221E] hover:bg-[#FAF7F2]"
+                            >
+                              <Icon name="minus" size={12} />
+                            </button>
+                            <span className="min-w-5 text-center text-xs font-bold text-[#2C221E]">
+                              {c.quantity}
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() => addToCart(c)}
+                              aria-label={`Increase quantity of ${c.name}`}
+                              className="flex h-6 w-6 items-center justify-center rounded-md border border-[#EADFCF] text-[#2C221E] hover:bg-[#FAF7F2]"
+                            >
+                              <Icon name="plus" size={12} />
+                            </button>
+                          </div>
                         </div>
                       </div>
-                      <div className="text-right">
-                        <p className="text-xs font-extrabold text-[#D4A373]">
-                          LKR {formatPrice(parsePrice(c.price) * c.quantity)}
-                        </p>
-                        <button
-                          type="button"
-                          onClick={() => removeFromCart(c._id)}
-                          className="text-[10px] text-red-500 hover:underline mt-1"
-                        >
-                          Remove
-                        </button>
-                      </div>
+
+                      <button
+                        type="button"
+                        onClick={() => removeFromCart(c._id)}
+                        className="shrink-0 rounded-lg border border-red-200 bg-red-50 px-2.5 py-1.5 text-[11px] font-bold text-red-600 transition hover:bg-red-600 hover:text-white"
+                      >
+                        Remove
+                      </button>
                     </div>
                   ))
                 )}
