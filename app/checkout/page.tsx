@@ -175,8 +175,6 @@ export default function CheckoutPage() {
   const [cardExpiry, setCardExpiry] = useState('');
   const [cardCvc, setCardCvc] = useState('');
   const [loading, setLoading] = useState(false);
-  
-  // State to store order details specifically for the Confirmation Screen
   const [confirmedOrder, setConfirmedOrder] = useState<ConfirmedOrderType | null>(null);
 
   useEffect(() => {
@@ -188,6 +186,13 @@ export default function CheckoutPage() {
         return;
       }
       setCustomer(JSON.parse(savedCustomer) as CustomerType);
+
+      // Check if user came from a QR banner scan
+      const savedQrOrderType = localStorage.getItem('brew_order_type');
+      if (savedQrOrderType === 'Drive-Thru QR') {
+        setOrderType('Drive-Thru');
+      }
+
       const savedCart = localStorage.getItem('brew_cart');
       if (savedCart) {
         const parsed = JSON.parse(savedCart);
@@ -208,9 +213,8 @@ export default function CheckoutPage() {
   );
   const totalItems = cart.reduce((sum, item) => sum + item.quantity, 0);
 
-  // Helper function to auto-format Expiry MM/YY
   const handleExpiryChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    let input = e.target.value.replace(/\D/g, ''); // keep numbers only
+    let input = e.target.value.replace(/\D/g, '');
     if (input.length > 4) input = input.substring(0, 4);
 
     if (input.length >= 3) {
@@ -220,7 +224,6 @@ export default function CheckoutPage() {
     }
   };
 
-  // Helper function to auto-format Card Number with spaces (0000 0000 0000 0000)
   const handleCardNumberChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     let input = e.target.value.replace(/\D/g, '');
     if (input.length > 16) input = input.substring(0, 16);
@@ -289,7 +292,6 @@ export default function CheckoutPage() {
         throw new Error(json.message || 'Failed to place your order.');
       }
 
-      // Preserve snapshot of confirmed order totals BEFORE clearing cart
       setConfirmedOrder({
         customerName: customer.name,
         customerPhone: customer.phone,
@@ -301,8 +303,8 @@ export default function CheckoutPage() {
         totalItems,
       });
 
-      // Now safely clear shopping cart
       localStorage.removeItem('brew_cart');
+      localStorage.removeItem('brew_order_type');
       setCart([]);
     } catch (error) {
       console.error('Order submission failed:', error);
@@ -331,7 +333,6 @@ export default function CheckoutPage() {
     );
   }
 
-  // Confirmation Screen rendered when confirmedOrder is populated
   if (confirmedOrder) {
     return (
       <main className="relative flex min-h-screen items-center justify-center overflow-hidden bg-[#F8F5EF] px-4 py-12 text-[#30251E]">
@@ -471,7 +472,6 @@ export default function CheckoutPage() {
         <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,1.5fr)_minmax(340px,0.9fr)] lg:gap-12">
           <div className="space-y-6">
             
-            {/* Customer Details Card */}
             <section className="rounded-[28px] border border-[#E9E0D5] bg-white p-6 shadow-sm sm:p-8">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-3.5">
@@ -503,7 +503,6 @@ export default function CheckoutPage() {
               </div>
             </section>
 
-            {/* Step 1: Fulfillment */}
             <section className="rounded-[28px] border border-[#E9E0D5] bg-white p-6 shadow-sm sm:p-8">
               <div className="flex items-center gap-3.5 mb-6">
                 <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-[#F5EEE5] text-[#94704C]">
@@ -576,7 +575,6 @@ export default function CheckoutPage() {
               )}
             </section>
 
-            {/* Step 2: Payment */}
             <section className="rounded-[28px] border border-[#E9E0D5] bg-white p-6 shadow-sm sm:p-8">
               <div className="flex items-center gap-3.5 mb-6">
                 <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-[#F5EEE5] text-[#94704C]">
@@ -673,7 +671,6 @@ export default function CheckoutPage() {
             </section>
           </div>
 
-          {/* Sidebar Order Summary */}
           <aside className="lg:sticky lg:top-28">
             <section className="overflow-hidden rounded-[28px] border border-[#E9E0D5] bg-white shadow-xl">
               <div className="bg-[#30251E] px-6 py-6 text-white">

@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import Link from 'next/link';
 
 function Icon({ name, size = 18 }: { name: string; size?: number }) {
@@ -63,6 +63,11 @@ export default function CustomerLoginPage() {
   const [error, setError] = useState('');
   const [successMsg, setSuccessMsg] = useState('');
   const [loading, setLoading] = useState(false);
+  const [currentYear, setCurrentYear] = useState<number | null>(null);
+
+  useEffect(() => {
+    setCurrentYear(new Date().getFullYear());
+  }, []);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -99,7 +104,7 @@ export default function CustomerLoginPage() {
           setPassword('');
         } else {
           localStorage.setItem('brew_customer', JSON.stringify(json.customer));
-          window.location.href = '/checkout';
+          window.location.href = '/';
         }
       } else {
         setError(json.error || 'Authentication failed');
@@ -113,13 +118,9 @@ export default function CustomerLoginPage() {
 
   return (
     <div className="min-h-screen bg-[#F8F5EF] text-[#30251E] flex flex-col justify-between p-6 md:p-12">
-      
       {/* Top Header Link */}
       <div className="max-w-md mx-auto w-full flex justify-between items-center">
-        <Link
-          href="/"
-          className="flex items-center gap-3.5 group"
-        >
+        <Link href="/" className="flex items-center gap-3.5 group">
           <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-[#30251E] text-[#D9BA91] shadow-md transition-transform group-hover:scale-105">
             <span className="text-lg" aria-hidden="true">🐘</span>
           </span>
@@ -149,7 +150,7 @@ export default function CustomerLoginPage() {
           <p className="text-xs text-[#77695C] mt-2 leading-relaxed">
             {isSignUp
               ? 'Create your account with your 10-digit mobile number to start ordering.'
-              : 'Sign in with your mobile number and password to proceed to checkout.'}
+              : 'Sign in with your mobile number and password to browse and order.'}
           </p>
         </div>
 
@@ -227,7 +228,7 @@ export default function CustomerLoginPage() {
             disabled={loading}
             className="w-full py-4 bg-[#30251E] hover:bg-[#49372B] text-white font-bold text-xs uppercase tracking-wider rounded-xl transition duration-300 shadow-lg mt-3 disabled:opacity-50"
           >
-            {loading ? 'Please wait...' : isSignUp ? 'Create Customer Account' : 'Sign In & Proceed'}
+            {loading ? 'Please wait...' : isSignUp ? 'Create Customer Account' : 'Sign In & Browse Menu'}
           </button>
         </form>
 
@@ -248,7 +249,7 @@ export default function CustomerLoginPage() {
 
       {/* Footer */}
       <footer className="max-w-md mx-auto w-full text-center text-[10px] text-[#77695C]">
-        <p>© {new Date().getFullYear()} Elephantpath Coffee House. All rights reserved.</p>
+        <p>© {currentYear ?? 2026} Elephantpath Coffee House. All rights reserved.</p>
       </footer>
     </div>
   );
