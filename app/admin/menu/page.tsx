@@ -166,6 +166,15 @@ function toPreviewSrc(raw: string): string {
   return encodeURI(normalized);
 }
 
+function invalidateMenuCache() {
+  try {
+    localStorage.removeItem('brew_menu_cache');
+    window.dispatchEvent(new Event('brew_menu_updated'));
+  } catch {
+    // Ignore storage errors
+  }
+}
+
 export default function AdminMenuPage() {
   const router = useRouter();
 
@@ -188,11 +197,13 @@ export default function AdminMenuPage() {
     message: string;
   } | null>(null);
 
-  async function fetchItems() {
-    setItemsLoading(true);
+  async function fetchItems(showSpinner = false) {
+    if (showSpinner) setItemsLoading(true);
 
     try {
-      const res = await fetch('/api/menu', { cache: 'no-store' });
+      const res = await fetch(`/api/menu?t=${Date.now()}`, {
+        cache: 'no-store',
+      });
       if (!res.ok) throw new Error('Could not load menu');
 
       const json = await res.json();
@@ -227,7 +238,7 @@ export default function AdminMenuPage() {
           return;
         }
 
-        await fetchItems();
+        await fetchItems(true);
       } catch {
         if (active) router.replace('/login');
       } finally {
@@ -300,11 +311,13 @@ export default function AdminMenuPage() {
     };
 
     try {
+      const isUpdating = Boolean(editingId);
       const res = await fetch('/api/menu', {
-        method: editingId ? 'PUT' : 'POST',
+        method: isUpdating ? 'PUT' : 'POST',
         headers: { 'Content-Type': 'application/json' },
+        cache: 'no-store',
         body: JSON.stringify(
-          editingId ? { id: editingId, ...payload } : payload
+          isUpdating ? { id: editingId, ...payload } : payload
         ),
       });
 
@@ -312,19 +325,36 @@ export default function AdminMenuPage() {
 
       if (!res.ok || !json.success) {
         throw new Error(
-          editingId ? 'Could not update this item.' : 'Could not add this item.'
+          json?.error ||
+            (isUpdating
+              ? 'Could not update this item.'
+              : 'Could not add this item.')
         );
       }
 
-      const wasEditing = Boolean(editingId);
+      if (isUpdating && editingId) {
+        const updatedRecord: MenuItemType = json.data ?? {
+          _id: editingId,
+          ...payload,
+        };
+        setItems((prev) =>
+          prev.map((entry) =>
+            entry._id === editingId ? { ...entry, ...updatedRecord } : entry
+          )
+        );
+      } else if (json.data) {
+        setItems((prev) => [json.data as MenuItemType, ...prev]);
+      }
+
+      invalidateMenuCache();
       resetForm();
-      await fetchItems();
+      await fetchItems(false);
 
       setNotice({
         type: 'success',
-        message: wasEditing
-          ? 'Menu item updated with clean image path.'
-          : 'New menu item added with clean image path.',
+        message: isUpdating
+          ? 'Menu item updated successfully.'
+          : 'New menu item added successfully.',
       });
     } catch (error) {
       console.error(error);
@@ -360,17 +390,24 @@ export default function AdminMenuPage() {
     setNotice(null);
 
     try {
-      const res = await fetch(`/api/menu?id=${encodeURIComponent(id)}`, {
-        method: 'DELETE',
-      });
+      const res = await fetch(
+        `/api/menu?id=${encodeURIComponent(id)}&t=${Date.now()}`,
+        {
+          method: 'DELETE',
+          cache: 'no-store',
+        }
+      );
       const json = await res.json();
 
       if (!res.ok || !json.success) {
-        throw new Error('Could not delete this item.');
+        throw new Error(json?.error || 'Could not delete this item.');
       }
 
+      setItems((prev) => prev.filter((entry) => entry._id !== id));
       if (editingId === id) resetForm();
-      await fetchItems();
+
+      invalidateMenuCache();
+      await fetchItems(false);
 
       setNotice({
         type: 'success',
@@ -478,7 +515,11 @@ export default function AdminMenuPage() {
               Menu management
             </h1>
             <p className="mt-2 max-w-xl text-sm leading-6 text-stone-600">
-              Manage your menu, update prices and save clean <code className="rounded bg-white px-1.5 py-0.5 text-xs">/images/...</code> paths to MongoDB.
+              Manage your menu, update prices and save clean{' '}
+              <code className="rounded bg-white px-1.5 py-0.5 text-xs">
+                /images/...
+              </code>{' '}
+              paths to MongoDB.
             </p>
           </div>
 
@@ -490,8 +531,15 @@ export default function AdminMenuPage() {
             }}
             className="inline-flex items-center justify-center gap-2 self-start rounded-xl bg-[#4B3527] px-5 py-3 text-sm font-semibold text-white transition hover:bg-[#352419] sm:self-auto"
           >
-            <Icon name={showForm && !editingId ? 'close' : 'plus'} className="h-4 w-4" />
-            {editingId ? 'Cancel editing' : showForm ? 'Close form' : 'Add menu item'}
+            <Icon
+              name={showForm && !editingId ? 'close' : 'plus'}
+              className="h-4 w-4"
+            />
+            {editingId
+              ? 'Cancel editing'
+              : showForm
+                ? 'Close form'
+                : 'Add menu item'}
           </button>
         </section>
 
@@ -519,7 +567,9 @@ export default function AdminMenuPage() {
         <section className="mb-8 grid grid-cols-1 gap-4 sm:grid-cols-3">
           <div className="rounded-2xl border border-[#E9E0D7] bg-white p-5">
             <p className="text-xs font-medium text-stone-500">Total menu items</p>
-            <p className="mt-3 text-3xl font-semibold tracking-tight">{items.length}</p>
+            <p className="mt-3 text-3xl font-semibold tracking-tight">
+              {items.length}
+            </p>
             <p className="mt-1 text-xs text-stone-500">Currently listed</p>
           </div>
 
@@ -533,8 +583,12 @@ export default function AdminMenuPage() {
 
           <div className="rounded-2xl border border-[#E9E0D7] bg-white p-5">
             <p className="text-xs font-medium text-stone-500">Search results</p>
-            <p className="mt-3 text-3xl font-semibold tracking-tight">{filteredItems.length}</p>
-            <p className="mt-1 text-xs text-stone-500">Items matching your filters</p>
+            <p className="mt-3 text-3xl font-semibold tracking-tight">
+              {filteredItems.length}
+            </p>
+            <p className="mt-1 text-xs text-stone-500">
+              Items matching your filters
+            </p>
           </div>
         </section>
 
@@ -549,7 +603,9 @@ export default function AdminMenuPage() {
                   {editingId ? 'Edit menu item' : 'Add a new item'}
                 </h2>
                 <p className="mt-1 text-xs text-stone-500">
-                  Pick a file from <code className="rounded bg-[#F6F1EC] px-1">public/images/</code> or choose a quick path below.
+                  Pick a file from{' '}
+                  <code className="rounded bg-[#F6F1EC] px-1">public/images/</code>{' '}
+                  or choose a quick path below.
                 </p>
               </div>
               <button
@@ -565,7 +621,10 @@ export default function AdminMenuPage() {
             <form onSubmit={handleSubmit} className="p-5 sm:p-6">
               <div className="grid grid-cols-1 gap-x-6 gap-y-5 md:grid-cols-2">
                 <div>
-                  <label htmlFor="item-name" className="mb-2 block text-xs font-semibold text-[#4C3A2D]">
+                  <label
+                    htmlFor="item-name"
+                    className="mb-2 block text-xs font-semibold text-[#4C3A2D]"
+                  >
                     Item name *
                   </label>
                   <input
@@ -581,13 +640,18 @@ export default function AdminMenuPage() {
                 </div>
 
                 <div>
-                  <label htmlFor="item-category" className="mb-2 block text-xs font-semibold text-[#4C3A2D]">
+                  <label
+                    htmlFor="item-category"
+                    className="mb-2 block text-xs font-semibold text-[#4C3A2D]"
+                  >
                     Category *
                   </label>
                   <select
                     id="item-category"
                     value={form.category}
-                    onChange={(e) => setForm({ ...form, category: e.target.value })}
+                    onChange={(e) =>
+                      setForm({ ...form, category: e.target.value })
+                    }
                     className="w-full rounded-xl border border-[#E5DBD0] bg-[#FDFCFB] px-4 py-3 text-sm outline-none transition focus:border-[#8A6B52] focus:ring-2 focus:ring-[#8A6B52]/10"
                   >
                     {CATEGORIES.map((category) => (
@@ -602,7 +666,10 @@ export default function AdminMenuPage() {
                 </div>
 
                 <div>
-                  <label htmlFor="item-price" className="mb-2 block text-xs font-semibold text-[#4C3A2D]">
+                  <label
+                    htmlFor="item-price"
+                    className="mb-2 block text-xs font-semibold text-[#4C3A2D]"
+                  >
                     Price (LKR) *
                   </label>
                   <input
@@ -621,7 +688,10 @@ export default function AdminMenuPage() {
                 </div>
 
                 <div className="space-y-2.5">
-                  <label htmlFor="item-image-file" className="block text-xs font-semibold text-[#4C3A2D]">
+                  <label
+                    htmlFor="item-image-file"
+                    className="block text-xs font-semibold text-[#4C3A2D]"
+                  >
                     Image file (auto-maps to /images/...)
                   </label>
                   <div className="flex flex-wrap items-center gap-3">
@@ -643,7 +713,10 @@ export default function AdminMenuPage() {
                     </span>
                   </div>
 
-                  <label htmlFor="item-image" className="block text-xs font-semibold text-[#4C3A2D]">
+                  <label
+                    htmlFor="item-image"
+                    className="block text-xs font-semibold text-[#4C3A2D]"
+                  >
                     Saved MongoDB image path *
                   </label>
                   <input
@@ -658,7 +731,11 @@ export default function AdminMenuPage() {
 
                   {isBase64Image && (
                     <p className="text-[11px] font-medium text-amber-700">
-                      Base64 is not allowed. Switch to <code className="rounded bg-amber-50 px-1">/images/...</code>.
+                      Base64 is not allowed. Switch to{' '}
+                      <code className="rounded bg-amber-50 px-1">
+                        /images/...
+                      </code>
+                      .
                     </p>
                   )}
                 </div>
@@ -692,7 +769,10 @@ export default function AdminMenuPage() {
                 </div>
 
                 <div className="md:col-span-2">
-                  <label htmlFor="item-description" className="mb-2 block text-xs font-semibold text-[#4C3A2D]">
+                  <label
+                    htmlFor="item-description"
+                    className="mb-2 block text-xs font-semibold text-[#4C3A2D]"
+                  >
                     Description *
                   </label>
                   <textarea
@@ -701,7 +781,9 @@ export default function AdminMenuPage() {
                     rows={3}
                     maxLength={500}
                     value={form.description}
-                    onChange={(e) => setForm({ ...form, description: e.target.value })}
+                    onChange={(e) =>
+                      setForm({ ...form, description: e.target.value })
+                    }
                     placeholder="A short description of the ingredients, flavour or item…"
                     className="w-full resize-y rounded-xl border border-[#E5DBD0] bg-[#FDFCFB] px-4 py-3 text-sm leading-6 outline-none transition placeholder:text-stone-400 focus:border-[#8A6B52] focus:ring-2 focus:ring-[#8A6B52]/10"
                   />
@@ -712,7 +794,9 @@ export default function AdminMenuPage() {
 
                 {previewSrc && !isBase64Image && (
                   <div className="md:col-span-2">
-                    <p className="mb-2 text-xs font-semibold text-[#4C3A2D]">Image preview</p>
+                    <p className="mb-2 text-xs font-semibold text-[#4C3A2D]">
+                      Image preview
+                    </p>
                     <div className="flex items-center gap-4 rounded-xl border border-[#E9E0D7] bg-[#FCFAF7] p-3">
                       <img
                         src={previewSrc}
@@ -720,8 +804,12 @@ export default function AdminMenuPage() {
                         className="h-20 w-20 rounded-lg object-cover"
                       />
                       <div className="min-w-0">
-                        <p className="truncate text-sm font-semibold">{form.name || 'Menu item'}</p>
-                        <p className="mt-1 text-xs text-stone-500">{form.category}</p>
+                        <p className="truncate text-sm font-semibold">
+                          {form.name || 'Menu item'}
+                        </p>
+                        <p className="mt-1 text-xs text-stone-500">
+                          {form.category}
+                        </p>
                         <p className="mt-1 truncate font-mono text-[11px] text-[#76553C]">
                           {normalizedFormImage}
                         </p>
@@ -745,7 +833,11 @@ export default function AdminMenuPage() {
                   disabled={loading}
                   className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#4B3527] px-6 py-3 text-sm font-semibold text-white transition hover:bg-[#352419] disabled:cursor-not-allowed disabled:opacity-60"
                 >
-                  {loading ? 'Saving…' : editingId ? 'Save changes' : 'Add to menu'}
+                  {loading
+                    ? 'Saving…'
+                    : editingId
+                      ? 'Save changes'
+                      : 'Add to menu'}
                 </button>
               </div>
             </form>
@@ -795,7 +887,11 @@ export default function AdminMenuPage() {
 
             <div className="mt-3 flex items-center justify-between gap-3 px-1">
               <p className="text-[11px] text-stone-500">
-                Showing <span className="font-semibold text-[#4C3A2D]">{filteredItems.length}</span> of {items.length} items
+                Showing{' '}
+                <span className="font-semibold text-[#4C3A2D]">
+                  {filteredItems.length}
+                </span>{' '}
+                of {items.length} items
               </p>
               {(search || categoryFilter !== 'All') && (
                 <button
@@ -815,7 +911,10 @@ export default function AdminMenuPage() {
           {itemsLoading ? (
             <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
               {[1, 2, 3, 4].map((item) => (
-                <div key={item} className="flex animate-pulse gap-4 rounded-2xl border border-[#E9E0D7] bg-white p-4">
+                <div
+                  key={item}
+                  className="flex animate-pulse gap-4 rounded-2xl border border-[#E9E0D7] bg-white p-4"
+                >
                   <div className="h-24 w-24 shrink-0 rounded-xl bg-stone-200" />
                   <div className="flex-1 py-1">
                     <div className="h-4 w-2/3 rounded bg-stone-200" />
@@ -887,7 +986,9 @@ export default function AdminMenuPage() {
                     <h3 className="break-words text-sm font-semibold leading-5 text-[#302218] sm:text-base">
                       {item.name}
                     </h3>
-                    <p className="mt-1.5 text-sm font-bold text-[#76553C]">{item.price}</p>
+                    <p className="mt-1.5 text-sm font-bold text-[#76553C]">
+                      {item.price}
+                    </p>
                     <span className="mt-2.5 w-fit max-w-full rounded-md bg-[#F6F1EC] px-2 py-1 text-[10px] leading-4 text-[#6A4C38]">
                       {item.category}
                     </span>
@@ -923,10 +1024,15 @@ export default function AdminMenuPage() {
 
         <footer className="mt-12 flex flex-col gap-2 border-t border-[#E7DED5] py-6 text-center sm:flex-row sm:items-center sm:justify-between sm:text-left">
           <p className="text-xs text-stone-500">
-            <span className="font-semibold text-[#5A4030]">Elephantpath Coffee Shop</span>
-            {' '}· Menu administration
+            <span className="font-semibold text-[#5A4030]">
+              Elephantpath Coffee Shop
+            </span>{' '}
+            · Menu administration
           </p>
-          <Link href="/" className="text-xs font-medium text-stone-500 transition hover:text-[#5A4030]">
+          <Link
+            href="/"
+            className="text-xs font-medium text-stone-500 transition hover:text-[#5A4030]"
+          >
             View customer menu →
           </Link>
         </footer>
