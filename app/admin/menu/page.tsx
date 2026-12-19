@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, FormEvent } from 'react';
+import { useState, useEffect, FormEvent, ChangeEvent } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 
@@ -19,6 +19,36 @@ const CATEGORIES = [
   'Tea & Other Drinks',
   'Snacks & Pastries',
   'Special / Seasonal Items',
+];
+
+const QUICK_IMAGES = [
+  '/images/Americano.jpeg',
+  '/images/Ceylon Black Tea.jpg',
+  '/images/Ceylon Milk Tea.jpg',
+  '/images/cappuccino.jpg',
+  '/images/espresso.jpg',
+  '/images/Flat White.jpg',
+  '/images/Green Tea.jpg',
+  '/images/latte.jpg',
+  '/images/mocha.jpg',
+  '/images/Vanilla Latte.png',
+  '/images/Vanilla Milk.jpg',
+  '/images/Strawberry Milk.jpg',
+  '/images/Mango Milkshake.jpeg',
+  '/images/Iced Americano.jpg',
+  '/images/Iced Cappuccino.jpg',
+  '/images/Iced Latte.jpg',
+  '/images/Iced Mocha.jpg',
+  '/images/Iced Vanilla Latte.png',
+  '/images/Caramel Iced Latte.jpg',
+  '/images/Rose Milk Latte.jpg',
+  '/images/bubbletea.jpg',
+  '/images/Brownie.jpg',
+  '/images/Butter Croissant.jpg',
+  '/images/Chocolate Croissant.jpg',
+  '/images/Cinnamon Roll.jpeg',
+  '/images/blueberry muffin.jpg',
+  '/images/chocolate muffin.jpg',
 ];
 
 const initialForm = {
@@ -57,7 +87,11 @@ function Icon({
         </svg>
       );
     case 'plus':
-      return <svg {...props}><path d="M12 5v14M5 12h14" /></svg>;
+      return (
+        <svg {...props}>
+          <path d="M12 5v14M5 12h14" />
+        </svg>
+      );
     case 'search':
       return (
         <svg {...props}>
@@ -78,7 +112,11 @@ function Icon({
         </svg>
       );
     case 'close':
-      return <svg {...props}><path d="m18 6-12 12M6 6l12 12" /></svg>;
+      return (
+        <svg {...props}>
+          <path d="m18 6-12 12M6 6l12 12" />
+        </svg>
+      );
     case 'image':
       return (
         <svg {...props}>
@@ -99,18 +137,33 @@ function Icon({
   }
 }
 
-function normalizeImageInput(raw: string): string {
+function toPublicImagePath(raw: string): string {
   const trimmed = raw.trim();
   if (!trimmed) return '';
-  if (
-    trimmed.startsWith('http://') ||
-    trimmed.startsWith('https://') ||
-    trimmed.startsWith('data:image/')
-  ) {
+  if (trimmed.startsWith('http://') || trimmed.startsWith('https://')) {
     return trimmed;
   }
-  const withLeadingSlash = trimmed.startsWith('/') ? trimmed : `/${trimmed}`;
-  return encodeURI(withLeadingSlash);
+  if (trimmed.startsWith('data:image/')) {
+    return trimmed;
+  }
+  const cleaned = trimmed.replace(/^public\//i, '').replace(/^\/+/, '');
+  if (cleaned.startsWith('images/')) {
+    return `/${cleaned}`;
+  }
+  return `/images/${cleaned}`;
+}
+
+function toPreviewSrc(raw: string): string {
+  const normalized = toPublicImagePath(raw);
+  if (!normalized) return '';
+  if (
+    normalized.startsWith('http://') ||
+    normalized.startsWith('https://') ||
+    normalized.startsWith('data:image/')
+  ) {
+    return normalized;
+  }
+  return encodeURI(normalized);
 }
 
 export default function AdminMenuPage() {
@@ -119,6 +172,7 @@ export default function AdminMenuPage() {
   const [items, setItems] = useState<MenuItemType[]>([]);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [form, setForm] = useState(initialForm);
+  const [selectedFileName, setSelectedFileName] = useState<string>('');
 
   const [loading, setLoading] = useState(false);
   const [itemsLoading, setItemsLoading] = useState(true);
@@ -190,8 +244,20 @@ export default function AdminMenuPage() {
 
   function resetForm() {
     setForm(initialForm);
+    setSelectedFileName('');
     setEditingId(null);
     setShowForm(false);
+  }
+
+  function handleFileSelect(e: ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    setSelectedFileName(file.name);
+    setForm((prev) => ({
+      ...prev,
+      image: `/images/${file.name}`,
+    }));
   }
 
   async function handleSubmit(e: FormEvent<HTMLFormElement>) {
@@ -204,13 +270,23 @@ export default function AdminMenuPage() {
       ? price
       : `LKR ${price}`;
 
-    const normalizedImage = normalizeImageInput(form.image);
+    const imagePath = toPublicImagePath(form.image);
 
-    if (!normalizedImage) {
+    if (!imagePath) {
       setLoading(false);
       setNotice({
         type: 'error',
-        message: 'Please enter an image path (e.g. /images/latte.jpg) or URL.',
+        message: 'Please choose an image file or enter /images/filename.jpg.',
+      });
+      return;
+    }
+
+    if (imagePath.startsWith('data:image/')) {
+      setLoading(false);
+      setNotice({
+        type: 'error',
+        message:
+          'Base64 images are disabled for speed. Please use a /images/... path.',
       });
       return;
     }
@@ -220,7 +296,7 @@ export default function AdminMenuPage() {
       category: form.category,
       description: form.description.trim(),
       price: formattedPrice,
-      image: normalizedImage,
+      image: imagePath,
     };
 
     try {
@@ -247,8 +323,8 @@ export default function AdminMenuPage() {
       setNotice({
         type: 'success',
         message: wasEditing
-          ? 'Menu item updated successfully.'
-          : 'New menu item added successfully.',
+          ? 'Menu item updated with clean image path.'
+          : 'New menu item added with clean image path.',
       });
     } catch (error) {
       console.error(error);
@@ -262,13 +338,15 @@ export default function AdminMenuPage() {
   }
 
   function handleEdit(item: MenuItemType) {
+    const isBase64 = item.image?.trim().startsWith('data:image/');
     setEditingId(item._id);
+    setSelectedFileName('');
     setForm({
       name: item.name,
       category: item.category,
       price: item.price,
       description: item.description,
-      image: item.image,
+      image: isBase64 ? '/images/latte.jpg' : item.image,
     });
     setShowForm(true);
     setNotice(null);
@@ -337,8 +415,9 @@ export default function AdminMenuPage() {
     return matchesSearch && matchesCategory;
   });
 
-  const previewSrc = normalizeImageInput(form.image);
-  const isBase64Image = form.image.trim().startsWith('data:image/');
+  const normalizedFormImage = toPublicImagePath(form.image);
+  const previewSrc = toPreviewSrc(form.image);
+  const isBase64Image = normalizedFormImage.startsWith('data:image/');
 
   if (authChecking) {
     return (
@@ -355,7 +434,6 @@ export default function AdminMenuPage() {
 
   return (
     <main className="min-h-screen bg-[#F7F4F0] text-[#302218]">
-      {/* Navigation */}
       <header className="sticky top-0 z-30 border-b border-[#E9E0D7] bg-white/95 backdrop-blur-sm">
         <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-3.5 sm:px-6 lg:px-8">
           <Link href="/" className="flex min-w-0 items-center gap-3">
@@ -391,7 +469,6 @@ export default function AdminMenuPage() {
       </header>
 
       <div className="mx-auto max-w-7xl px-4 py-7 sm:px-6 sm:py-10 lg:px-8">
-        {/* Heading */}
         <section className="mb-8 flex flex-col justify-between gap-5 sm:flex-row sm:items-end">
           <div>
             <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#8A6B52]">
@@ -401,7 +478,7 @@ export default function AdminMenuPage() {
               Menu management
             </h1>
             <p className="mt-2 max-w-xl text-sm leading-6 text-stone-600">
-              Manage your menu, update prices and keep your café offerings current.
+              Manage your menu, update prices and save clean <code className="rounded bg-white px-1.5 py-0.5 text-xs">/images/...</code> paths to MongoDB.
             </p>
           </div>
 
@@ -418,7 +495,6 @@ export default function AdminMenuPage() {
           </button>
         </section>
 
-        {/* Feedback */}
         {notice && (
           <div
             role="status"
@@ -440,7 +516,6 @@ export default function AdminMenuPage() {
           </div>
         )}
 
-        {/* Overview */}
         <section className="mb-8 grid grid-cols-1 gap-4 sm:grid-cols-3">
           <div className="rounded-2xl border border-[#E9E0D7] bg-white p-5">
             <p className="text-xs font-medium text-stone-500">Total menu items</p>
@@ -463,7 +538,6 @@ export default function AdminMenuPage() {
           </div>
         </section>
 
-        {/* Add / Edit */}
         {showForm && (
           <section className="mb-9 overflow-hidden rounded-2xl border border-[#E9E0D7] bg-white">
             <div className="flex items-center justify-between gap-4 border-b border-[#F0E9E2] px-5 py-5 sm:px-6">
@@ -475,7 +549,7 @@ export default function AdminMenuPage() {
                   {editingId ? 'Edit menu item' : 'Add a new item'}
                 </h2>
                 <p className="mt-1 text-xs text-stone-500">
-                  Fill in the details shown to your customers.
+                  Pick a file from <code className="rounded bg-[#F6F1EC] px-1">public/images/</code> or choose a quick path below.
                 </p>
               </div>
               <button
@@ -517,7 +591,9 @@ export default function AdminMenuPage() {
                     className="w-full rounded-xl border border-[#E5DBD0] bg-[#FDFCFB] px-4 py-3 text-sm outline-none transition focus:border-[#8A6B52] focus:ring-2 focus:ring-[#8A6B52]/10"
                   >
                     {CATEGORIES.map((category) => (
-                      <option key={category} value={category}>{category}</option>
+                      <option key={category} value={category}>
+                        {category}
+                      </option>
                     ))}
                     {!CATEGORIES.includes(form.category) && (
                       <option value={form.category}>{form.category}</option>
@@ -544,9 +620,31 @@ export default function AdminMenuPage() {
                   </p>
                 </div>
 
-                <div>
-                  <label htmlFor="item-image" className="mb-2 block text-xs font-semibold text-[#4C3A2D]">
-                    Image path or URL *
+                <div className="space-y-2.5">
+                  <label htmlFor="item-image-file" className="block text-xs font-semibold text-[#4C3A2D]">
+                    Image file (auto-maps to /images/...)
+                  </label>
+                  <div className="flex flex-wrap items-center gap-3">
+                    <label
+                      htmlFor="item-image-file"
+                      className="cursor-pointer rounded-xl border border-[#E5DBD0] bg-[#F6F1EC] px-4 py-2.5 text-xs font-semibold text-[#4C3A2D] transition hover:bg-[#EDE4DA]"
+                    >
+                      Choose File
+                    </label>
+                    <input
+                      id="item-image-file"
+                      type="file"
+                      accept="image/*"
+                      onChange={handleFileSelect}
+                      className="sr-only"
+                    />
+                    <span className="truncate text-xs text-stone-500">
+                      {selectedFileName || 'No file chosen'}
+                    </span>
+                  </div>
+
+                  <label htmlFor="item-image" className="block text-xs font-semibold text-[#4C3A2D]">
+                    Saved MongoDB image path *
                   </label>
                   <input
                     id="item-image"
@@ -554,17 +652,43 @@ export default function AdminMenuPage() {
                     required
                     value={form.image}
                     onChange={(e) => setForm({ ...form, image: e.target.value })}
-                    placeholder="/images/latte.jpg or https://..."
+                    placeholder="/images/Ceylon Black Tea.jpg"
                     className="w-full rounded-xl border border-[#E5DBD0] bg-[#FDFCFB] px-4 py-3 text-sm outline-none transition placeholder:text-stone-400 focus:border-[#8A6B52] focus:ring-2 focus:ring-[#8A6B52]/10"
                   />
-                  <p className="mt-1.5 text-[11px] text-stone-500">
-                    Use a file path from <code className="rounded bg-[#F6F1EC] px-1">public/images/</code> (fast) instead of uploading Base64.
-                  </p>
+
                   {isBase64Image && (
-                    <p className="mt-1.5 text-[11px] font-medium text-amber-700">
-                      This item currently uses Base64. Replace it with <code className="rounded bg-amber-50 px-1">/images/...</code> to speed up /api/menu.
+                    <p className="text-[11px] font-medium text-amber-700">
+                      Base64 is not allowed. Switch to <code className="rounded bg-amber-50 px-1">/images/...</code>.
                     </p>
                   )}
+                </div>
+
+                <div className="md:col-span-2">
+                  <p className="mb-2 text-xs font-semibold text-[#4C3A2D]">
+                    Quick select from public/images
+                  </p>
+                  <div className="flex flex-wrap gap-1.5">
+                    {QUICK_IMAGES.map((path) => {
+                      const active = normalizedFormImage === path;
+                      return (
+                        <button
+                          key={path}
+                          type="button"
+                          onClick={() => {
+                            setSelectedFileName(path.replace('/images/', ''));
+                            setForm((prev) => ({ ...prev, image: path }));
+                          }}
+                          className={`rounded-lg border px-2.5 py-1.5 text-[11px] font-medium transition ${
+                            active
+                              ? 'border-[#4B3527] bg-[#4B3527] text-white'
+                              : 'border-[#E5DBD0] bg-[#FDFCFB] text-[#5A4030] hover:bg-[#F6F1EC]'
+                          }`}
+                        >
+                          {path.replace('/images/', '')}
+                        </button>
+                      );
+                    })}
+                  </div>
                 </div>
 
                 <div className="md:col-span-2">
@@ -586,7 +710,7 @@ export default function AdminMenuPage() {
                   </p>
                 </div>
 
-                {previewSrc && (
+                {previewSrc && !isBase64Image && (
                   <div className="md:col-span-2">
                     <p className="mb-2 text-xs font-semibold text-[#4C3A2D]">Image preview</p>
                     <div className="flex items-center gap-4 rounded-xl border border-[#E9E0D7] bg-[#FCFAF7] p-3">
@@ -598,8 +722,8 @@ export default function AdminMenuPage() {
                       <div className="min-w-0">
                         <p className="truncate text-sm font-semibold">{form.name || 'Menu item'}</p>
                         <p className="mt-1 text-xs text-stone-500">{form.category}</p>
-                        <p className="mt-1 text-xs font-semibold text-[#76553C]">
-                          {form.price || 'Price not entered'}
+                        <p className="mt-1 truncate font-mono text-[11px] text-[#76553C]">
+                          {normalizedFormImage}
                         </p>
                       </div>
                     </div>
@@ -628,7 +752,6 @@ export default function AdminMenuPage() {
           </section>
         )}
 
-        {/* Existing menu */}
         <section>
           <div className="mb-5">
             <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-[#8A6B52]">
@@ -640,7 +763,6 @@ export default function AdminMenuPage() {
             </p>
           </div>
 
-          {/* Search and filters */}
           <div className="mb-4 rounded-2xl border border-[#E9E0D7] bg-white p-3 sm:p-4">
             <div className="flex flex-col gap-3 md:flex-row">
               <div className="relative flex-1">
@@ -664,7 +786,9 @@ export default function AdminMenuPage() {
               >
                 <option value="All">All categories</option>
                 {CATEGORIES.map((category) => (
-                  <option key={category} value={category}>{category}</option>
+                  <option key={category} value={category}>
+                    {category}
+                  </option>
                 ))}
               </select>
             </div>
@@ -747,7 +871,7 @@ export default function AdminMenuPage() {
                   <div className="h-24 w-24 shrink-0 overflow-hidden rounded-xl bg-[#F6F1EC] sm:h-28 sm:w-28">
                     {item.image ? (
                       <img
-                        src={item.image}
+                        src={toPreviewSrc(item.image)}
                         alt={item.name}
                         loading="lazy"
                         className="h-full w-full object-cover"
