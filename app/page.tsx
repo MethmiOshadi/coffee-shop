@@ -32,6 +32,9 @@ const CATEGORIES = [
   'Special / Seasonal Items',
 ];
 
+const INITIAL_VISIBLE_ITEMS = 8;
+const LOAD_MORE_STEP = 8;
+
 const parsePrice = (price: string) =>
   Number.parseFloat(price.replace(/[^0-9.]/g, '')) || 0;
 
@@ -126,6 +129,7 @@ export default function HomePage() {
   const router = useRouter();
   const [items, setItems] = useState<MenuItemType[]>([]);
   const [activeCategory, setActiveCategory] = useState('All');
+  const [visibleCount, setVisibleCount] = useState(INITIAL_VISIBLE_ITEMS);
   const [loading, setLoading] = useState(true);
   const [menuError, setMenuError] = useState(false);
   const [cart, setCart] = useState<CartItemType[]>([]);
@@ -138,6 +142,10 @@ export default function HomePage() {
   useEffect(() => {
     setCurrentYear(new Date().getFullYear());
   }, []);
+
+  useEffect(() => {
+    setVisibleCount(INITIAL_VISIBLE_ITEMS);
+  }, [activeCategory]);
 
   useEffect(() => {
     let mounted = true;
@@ -279,6 +287,9 @@ export default function HomePage() {
     activeCategory === 'All'
       ? items
       : items.filter((item) => item.category === activeCategory);
+
+  const visibleItems = filteredItems.slice(0, visibleCount);
+  const remainingCount = Math.max(0, filteredItems.length - visibleCount);
 
   return (
     <div className="min-h-screen overflow-x-hidden bg-[#FAF7F2] text-[#2C221E] selection:bg-[#D4A373] selection:text-[#2C221E] font-sans antialiased scroll-smooth">
@@ -455,6 +466,7 @@ export default function HomePage() {
               <img
                 src="https://images.unsplash.com/photo-1442512595331-e89e73853f31?auto=format&fit=crop&w=1200&q=85"
                 alt="Elephantpath Espresso Crafting"
+                decoding="async"
                 className="h-full w-full object-cover"
               />
               <div className="absolute inset-0 bg-gradient-to-t from-[#2C221E] via-transparent to-transparent opacity-80" />
@@ -479,7 +491,7 @@ export default function HomePage() {
             </h2>
           </div>
           <span className="text-xs font-bold text-[#8C7A6B]">
-            Showing {filteredItems.length} curated options
+            Showing {visibleItems.length} of {filteredItems.length} curated options
           </span>
         </div>
 
@@ -507,7 +519,7 @@ export default function HomePage() {
         {/* Menu Items Grid */}
         {loading ? (
           <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
-            {Array.from({ length: 8 }).map((_, i) => (
+            {Array.from({ length: 4 }).map((_, i) => (
               <div key={i} className="h-64 rounded-2xl bg-black/5 animate-pulse" />
             ))}
           </div>
@@ -516,79 +528,95 @@ export default function HomePage() {
             Unable to load menu at this moment. Please refresh your browser.
           </div>
         ) : (
-          <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-            {filteredItems.map((item) => {
-              const inCart = cart.find((c) => c._id === item._id);
-              const qty = inCart?.quantity ?? 0;
+          <>
+            <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+              {visibleItems.map((item) => {
+                const inCart = cart.find((c) => c._id === item._id);
+                const qty = inCart?.quantity ?? 0;
 
-              return (
-                <div
-                  key={item._id}
-                  className="group flex flex-col justify-between overflow-hidden rounded-2xl border border-[#EADFCF] bg-white p-4 transition duration-300 hover:shadow-xl hover:-translate-y-1"
-                >
-                  <div>
-                    <div className="relative aspect-[4/3] overflow-hidden rounded-xl bg-[#FAF7F2]">
-                      {item.image ? (
-                        <img
-                          src={item.image}
-                          alt={item.name}
-                          className="h-full w-full object-cover transition duration-500 group-hover:scale-105"
-                        />
-                      ) : (
-                        <div className="flex h-full items-center justify-center text-[#8C7A6B]">
-                          <Icon name="coffee" size={32} />
-                        </div>
-                      )}
-                      {qty > 0 && (
-                        <span className="absolute top-3 right-3 flex h-7 min-w-7 items-center justify-center rounded-full bg-[#D4A373] px-2 text-xs font-extrabold text-[#2C221E]">
-                          {qty}
-                        </span>
-                      )}
+                return (
+                  <div
+                    key={item._id}
+                    className="group flex flex-col justify-between overflow-hidden rounded-2xl border border-[#EADFCF] bg-white p-4 transition duration-300 hover:shadow-xl hover:-translate-y-1"
+                  >
+                    <div>
+                      <div className="relative aspect-[4/3] overflow-hidden rounded-xl bg-[#FAF7F2]">
+                        {item.image ? (
+                          <img
+                            src={item.image}
+                            alt={item.name}
+                            loading="lazy"
+                            decoding="async"
+                            className="h-full w-full object-cover transition duration-500 group-hover:scale-105"
+                          />
+                        ) : (
+                          <div className="flex h-full items-center justify-center text-[#8C7A6B]">
+                            <Icon name="coffee" size={32} />
+                          </div>
+                        )}
+                        {qty > 0 && (
+                          <span className="absolute top-3 right-3 flex h-7 min-w-7 items-center justify-center rounded-full bg-[#D4A373] px-2 text-xs font-extrabold text-[#2C221E]">
+                            {qty}
+                          </span>
+                        )}
+                      </div>
+
+                      <div className="mt-4 flex items-start justify-between gap-2">
+                        <h3 className="font-bold text-[#2C221E] text-sm">{item.name}</h3>
+                        <span className="text-xs font-black text-[#D4A373] whitespace-nowrap">{item.price}</span>
+                      </div>
+
+                      <p className="mt-1 text-xs text-[#8C7A6B] line-clamp-2 leading-relaxed">
+                        {item.description || 'Artisanal recipe crafted fresh daily.'}
+                      </p>
                     </div>
 
-                    <div className="mt-4 flex items-start justify-between gap-2">
-                      <h3 className="font-bold text-[#2C221E] text-sm">{item.name}</h3>
-                      <span className="text-xs font-black text-[#D4A373] whitespace-nowrap">{item.price}</span>
-                    </div>
-
-                    <p className="mt-1 text-xs text-[#8C7A6B] line-clamp-2 leading-relaxed">
-                      {item.description || 'Artisanal recipe crafted fresh daily.'}
-                    </p>
-                  </div>
-
-                  <div className="mt-5 border-t border-[#FAF7F2] pt-3">
-                    {qty === 0 ? (
-                      <button
-                        type="button"
-                        onClick={() => addToCart(item)}
-                        className="w-full py-2.5 rounded-xl border border-[#EADFCF] text-xs font-bold text-[#2C221E] transition hover:bg-[#2C221E] hover:text-white flex items-center justify-center gap-2"
-                      >
-                        <Icon name="plus" size={14} /> Add to Bag
-                      </button>
-                    ) : (
-                      <div className="flex items-center justify-between bg-[#FAF7F2] rounded-xl p-1">
-                        <button
-                          type="button"
-                          onClick={() => updateQuantity(item._id, -1)}
-                          className="h-8 w-8 flex items-center justify-center rounded-lg hover:bg-white text-[#2C221E]"
-                        >
-                          <Icon name="minus" size={14} />
-                        </button>
-                        <span className="text-xs font-bold">{qty}</span>
+                    <div className="mt-5 border-t border-[#FAF7F2] pt-3">
+                      {qty === 0 ? (
                         <button
                           type="button"
                           onClick={() => addToCart(item)}
-                          className="h-8 w-8 flex items-center justify-center rounded-lg hover:bg-white text-[#2C221E]"
+                          className="w-full py-2.5 rounded-xl border border-[#EADFCF] text-xs font-bold text-[#2C221E] transition hover:bg-[#2C221E] hover:text-white flex items-center justify-center gap-2"
                         >
-                          <Icon name="plus" size={14} />
+                          <Icon name="plus" size={14} /> Add to Bag
                         </button>
-                      </div>
-                    )}
+                      ) : (
+                        <div className="flex items-center justify-between bg-[#FAF7F2] rounded-xl p-1">
+                          <button
+                            type="button"
+                            onClick={() => updateQuantity(item._id, -1)}
+                            className="h-8 w-8 flex items-center justify-center rounded-lg hover:bg-white text-[#2C221E]"
+                          >
+                            <Icon name="minus" size={14} />
+                          </button>
+                          <span className="text-xs font-bold">{qty}</span>
+                          <button
+                            type="button"
+                            onClick={() => addToCart(item)}
+                            className="h-8 w-8 flex items-center justify-center rounded-lg hover:bg-white text-[#2C221E]"
+                          >
+                            <Icon name="plus" size={14} />
+                          </button>
+                        </div>
+                      )}
+                    </div>
                   </div>
-                </div>
-              );
-            })}
-          </div>
+                );
+              })}
+            </div>
+
+            {remainingCount > 0 && (
+              <div className="mt-10 flex justify-center">
+                <button
+                  type="button"
+                  onClick={() => setVisibleCount((prev) => prev + LOAD_MORE_STEP)}
+                  className="rounded-xl border border-[#EADFCF] bg-white px-6 py-3 text-xs font-extrabold text-[#2C221E] shadow-sm transition hover:border-[#D4A373] hover:bg-[#FAF7F2]"
+                >
+                  Load More ({remainingCount} more)
+                </button>
+              </div>
+            )}
+          </>
         )}
       </main>
 
@@ -621,6 +649,8 @@ export default function HomePage() {
             <img
               src="https://images.unsplash.com/photo-1514432324607-a09d9b4aefdd?auto=format&fit=crop&w=1000&q=80"
               alt="Coffee Art and Philosophy"
+              loading="lazy"
+              decoding="async"
               className="h-full w-full object-cover"
             />
           </div>
@@ -672,7 +702,13 @@ export default function HomePage() {
                   cart.map((c) => (
                     <div key={c._id} className="flex items-center justify-between border-b border-[#EADFCF]/60 pb-3">
                       <div className="flex items-center gap-3">
-                        <img src={c.image} alt={c.name} className="w-10 h-10 object-cover rounded-lg" />
+                        <img
+                          src={c.image}
+                          alt={c.name}
+                          loading="lazy"
+                          decoding="async"
+                          className="w-10 h-10 object-cover rounded-lg"
+                        />
                         <div>
                           <p className="text-xs font-bold text-[#2C221E]">{c.name}</p>
                           <p className="text-[10px] text-[#8C7A6B]">Qty: {c.quantity}</p>
