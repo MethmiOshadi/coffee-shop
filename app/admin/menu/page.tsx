@@ -1,7 +1,6 @@
-
 'use client';
 
-import { useState, useEffect, ChangeEvent, FormEvent } from 'react';
+import { useState, useEffect, FormEvent } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 
@@ -100,13 +99,26 @@ function Icon({
   }
 }
 
+function normalizeImageInput(raw: string): string {
+  const trimmed = raw.trim();
+  if (!trimmed) return '';
+  if (
+    trimmed.startsWith('http://') ||
+    trimmed.startsWith('https://') ||
+    trimmed.startsWith('data:image/')
+  ) {
+    return trimmed;
+  }
+  const withLeadingSlash = trimmed.startsWith('/') ? trimmed : `/${trimmed}`;
+  return encodeURI(withLeadingSlash);
+}
+
 export default function AdminMenuPage() {
   const router = useRouter();
 
   const [items, setItems] = useState<MenuItemType[]>([]);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [form, setForm] = useState(initialForm);
-  const [imagePreview, setImagePreview] = useState<string | null>(null);
 
   const [loading, setLoading] = useState(false);
   const [itemsLoading, setItemsLoading] = useState(true);
@@ -178,37 +190,8 @@ export default function AdminMenuPage() {
 
   function resetForm() {
     setForm(initialForm);
-    setImagePreview(null);
     setEditingId(null);
     setShowForm(false);
-
-    const input = document.getElementById('item-image') as HTMLInputElement | null;
-    if (input) input.value = '';
-  }
-
-  function handleImageChange(e: ChangeEvent<HTMLInputElement>) {
-    const file = e.target.files?.[0];
-    if (!file) return;
-
-    if (!file.type.startsWith('image/')) {
-      setNotice({ type: 'error', message: 'Please select a valid image file.' });
-      e.target.value = '';
-      return;
-    }
-
-    const reader = new FileReader();
-
-    reader.onloadend = () => {
-      const result = reader.result as string;
-      setForm((prev) => ({ ...prev, image: result }));
-      setImagePreview(result);
-    };
-
-    reader.onerror = () => {
-      setNotice({ type: 'error', message: 'Could not read this image.' });
-    };
-
-    reader.readAsDataURL(file);
   }
 
   async function handleSubmit(e: FormEvent<HTMLFormElement>) {
@@ -221,11 +204,23 @@ export default function AdminMenuPage() {
       ? price
       : `LKR ${price}`;
 
+    const normalizedImage = normalizeImageInput(form.image);
+
+    if (!normalizedImage) {
+      setLoading(false);
+      setNotice({
+        type: 'error',
+        message: 'Please enter an image path (e.g. /images/latte.jpg) or URL.',
+      });
+      return;
+    }
+
     const payload = {
-      ...form,
       name: form.name.trim(),
+      category: form.category,
       description: form.description.trim(),
       price: formattedPrice,
+      image: normalizedImage,
     };
 
     try {
@@ -275,7 +270,6 @@ export default function AdminMenuPage() {
       description: item.description,
       image: item.image,
     });
-    setImagePreview(item.image);
     setShowForm(true);
     setNotice(null);
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -342,6 +336,9 @@ export default function AdminMenuPage() {
 
     return matchesSearch && matchesCategory;
   });
+
+  const previewSrc = normalizeImageInput(form.image);
+  const isBase64Image = form.image.trim().startsWith('data:image/');
 
   if (authChecking) {
     return (
@@ -549,19 +546,25 @@ export default function AdminMenuPage() {
 
                 <div>
                   <label htmlFor="item-image" className="mb-2 block text-xs font-semibold text-[#4C3A2D]">
-                    Product image {!form.image && '*'}
+                    Image path or URL *
                   </label>
                   <input
                     id="item-image"
-                    type="file"
-                    accept="image/*"
-                    required={!form.image}
-                    onChange={handleImageChange}
-                    className="block w-full rounded-xl border border-[#E5DBD0] bg-[#FDFCFB] text-xs text-stone-600 file:mr-3 file:border-0 file:border-r file:border-[#E5DBD0] file:bg-[#F6F1EC] file:px-4 file:py-3 file:text-xs file:font-semibold file:text-[#5A4030] hover:file:bg-[#EEE4D9]"
+                    type="text"
+                    required
+                    value={form.image}
+                    onChange={(e) => setForm({ ...form, image: e.target.value })}
+                    placeholder="/images/latte.jpg or https://..."
+                    className="w-full rounded-xl border border-[#E5DBD0] bg-[#FDFCFB] px-4 py-3 text-sm outline-none transition placeholder:text-stone-400 focus:border-[#8A6B52] focus:ring-2 focus:ring-[#8A6B52]/10"
                   />
                   <p className="mt-1.5 text-[11px] text-stone-500">
-                    Choose a photo from your device.
+                    Use a file path from <code className="rounded bg-[#F6F1EC] px-1">public/images/</code> (fast) instead of uploading Base64.
                   </p>
+                  {isBase64Image && (
+                    <p className="mt-1.5 text-[11px] font-medium text-amber-700">
+                      This item currently uses Base64. Replace it with <code className="rounded bg-amber-50 px-1">/images/...</code> to speed up /api/menu.
+                    </p>
+                  )}
                 </div>
 
                 <div className="md:col-span-2">
@@ -583,12 +586,12 @@ export default function AdminMenuPage() {
                   </p>
                 </div>
 
-                {imagePreview && (
+                {previewSrc && (
                   <div className="md:col-span-2">
                     <p className="mb-2 text-xs font-semibold text-[#4C3A2D]">Image preview</p>
                     <div className="flex items-center gap-4 rounded-xl border border-[#E9E0D7] bg-[#FCFAF7] p-3">
                       <img
-                        src={imagePreview}
+                        src={previewSrc}
                         alt="Menu item preview"
                         className="h-20 w-20 rounded-lg object-cover"
                       />
