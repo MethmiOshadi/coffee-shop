@@ -9,8 +9,11 @@ export async function POST(request: Request) {
     const body = await request.json();
     const newOrder = await Order.create(body);
     return NextResponse.json({ success: true, data: newOrder }, { status: 201 });
-  } catch (error) {
-    return NextResponse.json({ success: false, error: 'Failed to place order' }, { status: 500 });
+  } catch {
+    return NextResponse.json(
+      { success: false, error: 'Failed to place order' },
+      { status: 500 }
+    );
   }
 }
 
@@ -18,9 +21,12 @@ export async function POST(request: Request) {
 export async function GET() {
   try {
     await dbConnect();
-    const orders = await Order.find({}).sort({ createdAt: -1 });
+    const orders = await Order.find({}).sort({ createdAt: -1 }).lean();
     return NextResponse.json({ success: true, data: orders }, { status: 200 });
-  } catch (error) {
-    return NextResponse.json({ success: false, error: 'Failed to fetch orders' }, { status: 500 });
+  } catch {
+    return NextResponse.json(
+      { success: false, error: 'Failed to fetch orders' },
+      { status: 500 }
+    );
   }
 }
