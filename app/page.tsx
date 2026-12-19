@@ -34,6 +34,7 @@ const CATEGORIES = [
 
 const INITIAL_VISIBLE_ITEMS = 8;
 const LOAD_MORE_STEP = 8;
+const MENU_CACHE_KEY = 'brew_menu_cache';
 
 const parsePrice = (price: string) =>
   Number.parseFloat(price.replace(/[^0-9.]/g, '')) || 0;
@@ -149,6 +150,7 @@ export default function HomePage() {
 
   useEffect(() => {
     let mounted = true;
+    let hasCachedMenu = false;
 
     const syncSavedSession = () => {
       try {
@@ -178,8 +180,25 @@ export default function HomePage() {
       }
     };
 
+    const restoreCachedMenu = () => {
+      try {
+        const cached = localStorage.getItem(MENU_CACHE_KEY);
+        if (!cached) return;
+        const parsed: unknown = JSON.parse(cached);
+        if (Array.isArray(parsed) && parsed.length > 0 && mounted) {
+          setItems(parsed as MenuItemType[]);
+          setLoading(false);
+          hasCachedMenu = true;
+        }
+      } catch {
+        // Ignore invalid cache
+      }
+    };
+
     async function initialise() {
       syncSavedSession();
+      restoreCachedMenu();
+
       try {
         const res = await fetch('/api/menu');
         if (!res.ok) throw new Error('Could not load menu');
@@ -188,12 +207,17 @@ export default function HomePage() {
         if (json.success && Array.isArray(json.data)) {
           setItems(json.data);
           setMenuError(false);
-        } else {
+          try {
+            localStorage.setItem(MENU_CACHE_KEY, JSON.stringify(json.data));
+          } catch {
+            // Ignore storage quota errors
+          }
+        } else if (!hasCachedMenu) {
           setMenuError(true);
         }
       } catch (error) {
         console.error('Menu loading failed:', error);
-        if (mounted) setMenuError(true);
+        if (mounted && !hasCachedMenu) setMenuError(true);
       } finally {
         if (mounted) setLoading(false);
       }
