@@ -10,7 +10,11 @@ const NO_STORE_HEADERS = {
 export async function GET() {
   try {
     await dbConnect();
-    const items = await MenuItem.find({}).sort({ createdAt: -1 });
+    const items = await MenuItem.find({})
+      .select('name category price description image createdAt')
+      .sort({ createdAt: -1 })
+      .lean();
+
     return NextResponse.json(
       { success: true, data: items },
       {
