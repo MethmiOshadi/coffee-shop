@@ -98,13 +98,6 @@ function Icon({
           <path d="M6 9h.01M18 15h.01" />
         </svg>
       );
-    case 'clock':
-      return (
-        <svg {...common}>
-          <circle cx="12" cy="12" r="9" />
-          <path d="M12 7v5l3 2" />
-        </svg>
-      );
     case 'pin':
       return (
         <svg {...common}>
@@ -116,13 +109,6 @@ function Icon({
       return (
         <svg {...common}>
           <path d="m5 12 4 4L19 6" />
-        </svg>
-      );
-    case 'shield':
-      return (
-        <svg {...common}>
-          <path d="M12 22s8-4 8-11V5l-8-3-8 3v6c0 7 8 11 8 11Z" />
-          <path d="m9 12 2 2 4-4" />
         </svg>
       );
     case 'arrow':
@@ -187,7 +173,6 @@ export default function CheckoutPage() {
       }
       setCustomer(JSON.parse(savedCustomer) as CustomerType);
 
-      // Check if user came from a QR banner scan
       const savedQrOrderType = localStorage.getItem('brew_order_type');
       if (savedQrOrderType === 'Drive-Thru QR') {
         setOrderType('Drive-Thru');
@@ -292,6 +277,12 @@ export default function CheckoutPage() {
         throw new Error(json.message || 'Failed to place your order.');
       }
 
+      localStorage.removeItem('brew_cart');
+      localStorage.removeItem('brew_order_type');
+      window.dispatchEvent(new Event('brew_cart_updated'));
+      window.dispatchEvent(new Event('storage'));
+      setCart([]);
+
       setConfirmedOrder({
         customerName: customer.name,
         customerPhone: customer.phone,
@@ -302,10 +293,6 @@ export default function CheckoutPage() {
         totalAmount,
         totalItems,
       });
-
-      localStorage.removeItem('brew_cart');
-      localStorage.removeItem('brew_order_type');
-      setCart([]);
     } catch (error) {
       console.error('Order submission failed:', error);
       alert(
@@ -471,7 +458,6 @@ export default function CheckoutPage() {
 
         <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,1.5fr)_minmax(340px,0.9fr)] lg:gap-12">
           <div className="space-y-6">
-            
             <section className="rounded-[28px] border border-[#E9E0D5] bg-white p-6 shadow-sm sm:p-8">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-3.5">
@@ -737,7 +723,6 @@ export default function CheckoutPage() {
               </div>
             </section>
           </aside>
-
         </div>
       </div>
     </main>

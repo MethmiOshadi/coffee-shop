@@ -11,12 +11,44 @@ interface CustomerNavbarProps {
 
 export default function CustomerNavbar({ cartCount = 0, onOpenCart }: CustomerNavbarProps) {
   const [customer, setCustomer] = useState<{ name: string; phone: string } | null>(null);
+  const [syncedCount, setSyncedCount] = useState<number>(cartCount);
 
   useEffect(() => {
-    const savedCustomer = localStorage.getItem('brew_customer');
-    if (savedCustomer) {
-      setCustomer(JSON.parse(savedCustomer));
-    }
+    setSyncedCount(cartCount);
+  }, [cartCount]);
+
+  useEffect(() => {
+    const syncNavbarState = () => {
+      try {
+        const savedCustomer = localStorage.getItem('brew_customer');
+        setCustomer(savedCustomer ? JSON.parse(savedCustomer) : null);
+
+        const savedCart = localStorage.getItem('brew_cart');
+        if (savedCart) {
+          const parsed = JSON.parse(savedCart);
+          if (Array.isArray(parsed)) {
+            const total = parsed.reduce(
+              (sum: number, item: { quantity?: number }) => sum + (item.quantity || 1),
+              0
+            );
+            setSyncedCount(total);
+            return;
+          }
+        }
+        setSyncedCount(0);
+      } catch {
+        setSyncedCount(0);
+      }
+    };
+
+    syncNavbarState();
+    window.addEventListener('storage', syncNavbarState);
+    window.addEventListener('brew_cart_updated', syncNavbarState);
+
+    return () => {
+      window.removeEventListener('storage', syncNavbarState);
+      window.removeEventListener('brew_cart_updated', syncNavbarState);
+    };
   }, []);
 
   const handleLogout = () => {
@@ -28,17 +60,16 @@ export default function CustomerNavbar({ cartCount = 0, onOpenCart }: CustomerNa
   return (
     <header className="sticky top-0 z-40 bg-[#120B08]/90 backdrop-blur-md border-b border-[#2E221B] px-3 sm:px-6 md:px-10 py-3 transition-all">
       <div className="max-w-7xl mx-auto flex justify-between items-center gap-2">
-        
         {/* Brand Logo */}
-        <Link 
-          href="/" 
+        <Link
+          href="/"
           className="group flex items-center gap-2 text-base sm:text-lg md:text-xl font-black tracking-wider text-white shrink-0"
         >
           <span className="w-7 h-7 sm:w-8 sm:h-8 rounded-xl bg-[#2E221B] border border-[#3D2D24] flex items-center justify-center text-xs sm:text-sm shadow-inner group-hover:border-[#D2A072]/50 transition">
             ☕
           </span>
           <span className="bg-gradient-to-r from-white via-[#EADCCF] to-[#D2A072] bg-clip-text text-transparent text-sm sm:text-base md:text-lg">
-            BREW & BEAN
+            ELEPHANTPATH
           </span>
         </Link>
 
@@ -66,6 +97,7 @@ export default function CustomerNavbar({ cartCount = 0, onOpenCart }: CustomerNa
 
               {/* Logout Button */}
               <button
+                type="button"
                 onClick={handleLogout}
                 className="text-[11px] sm:text-xs text-red-400 hover:text-red-300 bg-red-950/30 border border-red-900/40 hover:bg-red-900/50 px-2 sm:px-2.5 py-1 sm:py-1.5 rounded-xl transition"
               >
@@ -84,19 +116,19 @@ export default function CustomerNavbar({ cartCount = 0, onOpenCart }: CustomerNa
           {/* Cart Drawer Trigger Button */}
           {onOpenCart && (
             <button
+              type="button"
               onClick={onOpenCart}
               className="relative bg-[#1C1410] border border-[#2E221B] hover:border-[#D2A072]/50 px-2.5 sm:px-3.5 py-1.5 sm:py-2 rounded-2xl text-xs font-bold text-white flex items-center gap-1.5 transition shadow-md shrink-0"
             >
               🛒 <span className="hidden sm:inline">Cart</span>
-              {cartCount > 0 && (
+              {syncedCount > 0 && (
                 <span className="bg-[#D2A072] text-[#120B08] px-1.5 sm:px-2 py-0.5 rounded-full text-[10px] font-black">
-                  {cartCount}
+                  {syncedCount}
                 </span>
               )}
             </button>
           )}
         </div>
-
       </div>
     </header>
   );

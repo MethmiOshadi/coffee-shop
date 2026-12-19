@@ -135,35 +135,43 @@ export default function HomePage() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [currentYear, setCurrentYear] = useState<number | null>(null);
 
-  // Safe client-side date initialization to eliminate hydration errors
   useEffect(() => {
     setCurrentYear(new Date().getFullYear());
   }, []);
 
   useEffect(() => {
     let mounted = true;
-    async function initialise() {
+
+    const syncSavedSession = () => {
       try {
         const urlParams = new URLSearchParams(window.location.search);
         if (urlParams.get('clearCart') === 'true') {
           localStorage.removeItem('brew_cart');
           window.history.replaceState({}, '', '/');
+          if (mounted) setCart([]);
         } else {
           const savedCart = localStorage.getItem('brew_cart');
           if (savedCart) {
             const parsed: unknown = JSON.parse(savedCart);
-            if (Array.isArray(parsed)) {
+            if (Array.isArray(parsed) && mounted) {
               setCart(parsed as CartItemType[]);
             }
+          } else if (mounted) {
+            setCart([]);
           }
         }
+
         const savedCustomer = localStorage.getItem('brew_customer');
-        if (savedCustomer) {
-          setCustomer(JSON.parse(savedCustomer) as CustomerType);
+        if (mounted) {
+          setCustomer(savedCustomer ? (JSON.parse(savedCustomer) as CustomerType) : null);
         }
       } catch (error) {
         console.error('Unable to restore saved session:', error);
       }
+    };
+
+    async function initialise() {
+      syncSavedSession();
       try {
         const res = await fetch('/api/menu');
         if (!res.ok) throw new Error('Could not load menu');
@@ -182,9 +190,16 @@ export default function HomePage() {
         if (mounted) setLoading(false);
       }
     }
+
     initialise();
+
+    window.addEventListener('storage', syncSavedSession);
+    window.addEventListener('brew_cart_updated', syncSavedSession);
+
     return () => {
       mounted = false;
+      window.removeEventListener('storage', syncSavedSession);
+      window.removeEventListener('brew_cart_updated', syncSavedSession);
     };
   }, []);
 
@@ -207,6 +222,7 @@ export default function HomePage() {
     setCart(newCart);
     try {
       localStorage.setItem('brew_cart', JSON.stringify(newCart));
+      window.dispatchEvent(new Event('brew_cart_updated'));
     } catch (error) {
       console.error('Unable to save cart:', error);
       setToastMessage('Unable to save your cart. Please try again.');
@@ -404,7 +420,6 @@ export default function HomePage() {
       <section id="home" className="relative overflow-hidden bg-[#2C221E] py-20 text-white lg:py-28">
         <div className="absolute top-0 right-0 -translate-y-12 translate-x-12 w-96 h-96 rounded-full bg-[#D4A373]/10 blur-3xl pointer-events-none" />
         <div className="mx-auto grid max-w-7xl items-center gap-12 px-6 lg:grid-cols-2 lg:px-12">
-          
           <div className="space-y-6">
             <div className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/5 px-4 py-2 backdrop-blur-md">
               <span className="h-2 w-2 rounded-full bg-[#D4A373]" />
@@ -449,7 +464,6 @@ export default function HomePage() {
               </div>
             </div>
           </div>
-
         </div>
       </section>
 
