@@ -3,8 +3,6 @@ import mongoose from 'mongoose';
 import dbConnect from '../../lib/dbConnect';
 import MenuItem from '../../models/MenuItem';
 
-export const dynamic = 'force-dynamic';
-
 const NO_STORE_HEADERS = {
   'Cache-Control': 'no-store, no-cache, must-revalidate, max-age=0',
   Pragma: 'no-cache',
