@@ -393,7 +393,7 @@ export default function HomePage() {
                     type="button"
                     onClick={handleLogout}
                     title="Log out"
-                    className="flex h-9 w-9 items-center justify-center rounded-xl border border-[#EADFCF] text-[#8C7A6B] transition hover:border-red-200 hover:bg-red-50 hover:text-red-600"
+                    className="flex h-9 w-9 items-center justify-center rounded-xl border border-[#EADFCF] text-[#8C7A6B] transition hover:border-red-900/30 hover:bg-red-950/10 hover:text-red-900"
                   >
                     <Icon name="logout" size={16} />
                   </button>
@@ -440,7 +440,7 @@ export default function HomePage() {
               {customer ? (
                 <>
                   <Link href="/my-orders" onClick={() => setMobileMenuOpen(false)} className="py-2">My Orders</Link>
-                  <button onClick={handleLogout} className="text-left py-2 text-red-600">Log out</button>
+                  <button onClick={handleLogout} className="text-left py-2 text-red-900">Log out</button>
                 </>
               ) : (
                 <Link href="/customer-login" onClick={() => setMobileMenuOpen(false)} className="py-2">Sign in</Link>
@@ -760,7 +760,7 @@ export default function HomePage() {
                       <button
                         type="button"
                         onClick={() => removeFromCart(c._id)}
-                        className="shrink-0 rounded-lg border border-red-200 bg-red-50 px-2.5 py-1.5 text-[11px] font-bold text-red-600 transition hover:bg-red-600 hover:text-white"
+                        className="shrink-0 rounded-lg border border-red-900/30 bg-red-950/10 px-2.5 py-1.5 text-[11px] font-bold text-red-900 transition hover:bg-red-900 hover:text-white"
                       >
                         Remove
                       </button>
