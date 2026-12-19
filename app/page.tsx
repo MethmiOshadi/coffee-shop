@@ -35,6 +35,7 @@ const CATEGORIES = [
 const INITIAL_VISIBLE_ITEMS = 8;
 const LOAD_MORE_STEP = 8;
 const MENU_CACHE_KEY = 'brew_menu_cache';
+const MAX_CACHE_BYTES = 1_500_000; // ~1.5MB guard against Base64 bloat
 
 const parsePrice = (price: string) =>
   Number.parseFloat(price.replace(/[^0-9.]/g, '')) || 0;
@@ -95,12 +96,6 @@ function Icon({
           <path d="m18 6-12 12M6 6l12 12" />
         </svg>
       );
-    case 'trash':
-      return (
-        <svg {...props}>
-          <path d="M3 6h18M8 6V4h8v2m3 0-1 14H6L5 6m4 4v6m6-6v6" />
-        </svg>
-      );
     case 'logout':
       return (
         <svg {...props}>
@@ -151,6 +146,8 @@ export default function HomePage() {
   useEffect(() => {
     let mounted = true;
     let hasCachedMenu = false;
+    const controller = new AbortController();
+    const timeoutId = window.setTimeout(() => controller.abort(), 9000);
 
     const syncSavedSession = () => {
       try {
@@ -173,7 +170,9 @@ export default function HomePage() {
 
         const savedCustomer = localStorage.getItem('brew_customer');
         if (mounted) {
-          setCustomer(savedCustomer ? (JSON.parse(savedCustomer) as CustomerType) : null);
+          setCustomer(
+            savedCustomer ? (JSON.parse(savedCustomer) as CustomerType) : null
+          );
         }
       } catch (error) {
         console.error('Unable to restore saved session:', error);
@@ -200,15 +199,21 @@ export default function HomePage() {
       restoreCachedMenu();
 
       try {
-        const res = await fetch('/api/menu');
+        const res = await fetch('/api/menu', { signal: controller.signal });
         if (!res.ok) throw new Error('Could not load menu');
         const json = await res.json();
         if (!mounted) return;
         if (json.success && Array.isArray(json.data)) {
-          setItems(json.data);
+          const data = json.data as MenuItemType[];
+          setItems(data);
           setMenuError(false);
           try {
-            localStorage.setItem(MENU_CACHE_KEY, JSON.stringify(json.data));
+            const serialized = JSON.stringify(data);
+            if (serialized.length <= MAX_CACHE_BYTES) {
+              localStorage.setItem(MENU_CACHE_KEY, serialized);
+            } else {
+              localStorage.removeItem(MENU_CACHE_KEY);
+            }
           } catch {
             // Ignore storage quota errors
           }
@@ -216,20 +221,25 @@ export default function HomePage() {
           setMenuError(true);
         }
       } catch (error) {
-        console.error('Menu loading failed:', error);
+        if ((error as { name?: string })?.name !== 'AbortError') {
+          console.error('Menu loading failed:', error);
+        }
         if (mounted && !hasCachedMenu) setMenuError(true);
       } finally {
+        window.clearTimeout(timeoutId);
         if (mounted) setLoading(false);
       }
     }
 
-    initialise();
+    void initialise();
 
     window.addEventListener('storage', syncSavedSession);
     window.addEventListener('brew_cart_updated', syncSavedSession);
 
     return () => {
       mounted = false;
+      window.clearTimeout(timeoutId);
+      controller.abort();
       window.removeEventListener('storage', syncSavedSession);
       window.removeEventListener('brew_cart_updated', syncSavedSession);
     };
@@ -317,7 +327,6 @@ export default function HomePage() {
 
   return (
     <div className="min-h-screen overflow-x-hidden bg-[#FAF7F2] text-[#2C221E] selection:bg-[#D4A373] selection:text-[#2C221E] font-sans antialiased scroll-smooth">
-      {/* Toast Notification */}
       {toastMessage && (
         <div
           role="status"
@@ -331,7 +340,6 @@ export default function HomePage() {
         </div>
       )}
 
-      {/* Header Bar */}
       <header className="sticky top-0 z-40 border-b border-[#EADFCF] bg-[#FAF7F2]/90 backdrop-blur-md">
         <div className="mx-auto flex h-20 max-w-7xl items-center justify-between px-6 lg:px-12">
           <Link
@@ -353,22 +361,13 @@ export default function HomePage() {
           </Link>
 
           <nav className="hidden items-center gap-8 md:flex">
-            <a
-              href="#home"
-              className="text-xs font-bold uppercase tracking-wider text-[#66564A] transition hover:text-[#D4A373]"
-            >
+            <a href="#home" className="text-xs font-bold uppercase tracking-wider text-[#66564A] transition hover:text-[#D4A373]">
               Home
             </a>
-            <a
-              href="#menu"
-              className="text-xs font-bold uppercase tracking-wider text-[#66564A] transition hover:text-[#D4A373]"
-            >
+            <a href="#menu" className="text-xs font-bold uppercase tracking-wider text-[#66564A] transition hover:text-[#D4A373]">
               Our Menu
             </a>
-            <a
-              href="#story"
-              className="text-xs font-bold uppercase tracking-wider text-[#66564A] transition hover:text-[#D4A373]"
-            >
+            <a href="#story" className="text-xs font-bold uppercase tracking-wider text-[#66564A] transition hover:text-[#D4A373]">
               Story & Art
             </a>
           </nav>
@@ -451,7 +450,6 @@ export default function HomePage() {
         )}
       </header>
 
-      {/* Hero Section */}
       <section id="home" className="relative overflow-hidden bg-[#2C221E] py-20 text-white lg:py-28">
         <div className="absolute top-0 right-0 -translate-y-12 translate-x-12 w-96 h-96 rounded-full bg-[#D4A373]/10 blur-3xl pointer-events-none" />
         <div className="mx-auto grid max-w-7xl items-center gap-12 px-6 lg:grid-cols-2 lg:px-12">
@@ -503,7 +501,6 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* Main Menu Section */}
       <main id="menu" className="mx-auto max-w-7xl px-6 py-16 lg:px-12 lg:py-24 scroll-mt-20">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between mb-10">
           <div>
@@ -519,7 +516,6 @@ export default function HomePage() {
           </span>
         </div>
 
-        {/* Categories */}
         <div className="scrollbar-none flex gap-2 overflow-x-auto pb-4 mb-8">
           {CATEGORIES.map((cat) => {
             const isActive = activeCategory === cat;
@@ -540,7 +536,6 @@ export default function HomePage() {
           })}
         </div>
 
-        {/* Menu Items Grid */}
         {loading ? (
           <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
             {Array.from({ length: 4 }).map((_, i) => (
@@ -644,7 +639,6 @@ export default function HomePage() {
         )}
       </main>
 
-      {/* Story & Art / Philosophy Section */}
       <section id="story" className="scroll-mt-20 border-y border-[#EADFCF] bg-[#F2ECE1] py-16 lg:py-24">
         <div className="mx-auto max-w-7xl px-6 lg:px-12 grid grid-cols-1 md:grid-cols-2 gap-12 items-center">
           <div className="space-y-6">
@@ -681,7 +675,6 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* Footer */}
       <footer className="border-t border-[#EADFCF] bg-[#2C221E] py-12 text-white">
         <div className="mx-auto max-w-7xl flex flex-col items-center justify-between gap-6 px-6 sm:flex-row lg:px-12">
           <div className="flex items-center gap-3">
@@ -695,7 +688,6 @@ export default function HomePage() {
         </div>
       </footer>
 
-      {/* Slide-over Cart Drawer */}
       {isCartOpen && (
         <div
           className="fixed inset-0 z-50 flex justify-end bg-black/60 backdrop-blur-sm"
