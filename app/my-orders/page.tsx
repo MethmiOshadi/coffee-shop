@@ -49,7 +49,7 @@ const statusConfig = {
   },
   Completed: {
     label: 'Completed',
-    description: 'Enjoy your favorite brew from Elephantpath!',
+    description: 'Enjoy your favorite brew from ELEPHANTREK!',
     dot: 'bg-stone-500',
     badge: 'bg-stone-100 text-stone-700 border-stone-200',
     step: 4,
@@ -147,7 +147,6 @@ function OrderCard({ order }: { order: OrderType }) {
 
   return (
     <article className="overflow-hidden rounded-[24px] border border-[#E9E0D5] bg-white p-6 shadow-sm transition hover:shadow-md">
-      {/* Top row: Status & Date */}
       <div className="flex items-center justify-between gap-3 pb-4 border-b border-[#F0EAE2]">
         <div className="flex items-center gap-2.5">
           <span className={`flex h-3 w-3 rounded-full ${config.dot}`} />
@@ -160,7 +159,6 @@ function OrderCard({ order }: { order: OrderType }) {
         </span>
       </div>
 
-      {/* Middle: Items summary */}
       <div className="py-4 space-y-2.5">
         {order.items.map((item, idx) => (
           <div key={idx} className="flex items-center justify-between text-xs sm:text-sm">
@@ -177,7 +175,6 @@ function OrderCard({ order }: { order: OrderType }) {
         ))}
       </div>
 
-      {/* Details Box: Type & Total */}
       <div className="rounded-xl bg-[#FAF7F2] p-4 flex items-center justify-between gap-4 text-xs">
         <div>
           <span className="text-[#8C7A6B] uppercase text-[10px] font-bold tracking-wider block">Fulfillment</span>
@@ -193,7 +190,6 @@ function OrderCard({ order }: { order: OrderType }) {
         </div>
       </div>
 
-      {/* Visual Step Tracker */}
       <OrderProgress status={order.status} />
     </article>
   );
@@ -241,7 +237,6 @@ export default function MyOrdersPage() {
       setCustomer(parsed);
       void fetchCustomerOrders(parsed.phone);
 
-      // Auto poll every 10s for live updates
       const interval = window.setInterval(() => {
         void fetchCustomerOrders(parsed.phone);
       }, 10000);
@@ -256,10 +251,14 @@ export default function MyOrdersPage() {
       <header className="border-b border-[#E9E0D5] bg-[#F8F5EF]/90 backdrop-blur-md sticky top-0 z-40">
         <div className="mx-auto flex max-w-3xl items-center justify-between px-6 py-5">
           <Link href="/" className="flex items-center gap-3">
-            <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-[#30251E] text-[#D9BA91] shadow-sm">
-              <span className="text-lg">🐘</span>
+            <span className="flex h-10 w-10 items-center justify-center overflow-hidden rounded-2xl bg-[#30251E] shadow-sm">
+              <img
+                src="/images/logo.png"
+                alt="ELEPHANTREK logo"
+                className="h-full w-full object-cover"
+              />
             </span>
-            <span className="text-sm font-black tracking-widest uppercase">Elephantpath</span>
+            <span className="text-sm font-black tracking-widest uppercase">ELEPHANTREK</span>
           </Link>
           <Link
             href="/"

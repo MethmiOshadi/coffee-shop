@@ -118,13 +118,16 @@ export default function CustomerLoginPage() {
 
   return (
     <div className="min-h-screen bg-[#F8F5EF] text-[#30251E] flex flex-col justify-between p-6 md:p-12">
-      {/* Top Header Link */}
       <div className="max-w-md mx-auto w-full flex justify-between items-center">
         <Link href="/" className="flex items-center gap-3.5 group">
-          <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-[#30251E] text-[#D9BA91] shadow-md transition-transform group-hover:scale-105">
-            <span className="text-lg" aria-hidden="true">🐘</span>
+          <span className="flex h-10 w-10 items-center justify-center overflow-hidden rounded-2xl bg-[#30251E] shadow-md transition-transform group-hover:scale-105">
+            <img
+              src="/images/logo.png"
+              alt="ELEPHANTREK logo"
+              className="h-full w-full object-cover"
+            />
           </span>
-          <span className="text-xs font-black tracking-widest text-[#30251E]">ELEPHANTPATH</span>
+          <span className="text-xs font-black tracking-widest text-[#30251E]">ELEPHANTREK</span>
         </Link>
 
         <Link
@@ -135,7 +138,6 @@ export default function CustomerLoginPage() {
         </Link>
       </div>
 
-      {/* Main Card */}
       <div className="w-full max-w-md mx-auto bg-white border border-[#E9E0D5] rounded-[28px] p-8 sm:p-10 shadow-sm my-8">
         <div className="text-center mb-8">
           <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-[#FAF7F2] border border-[#E4D9CB] text-[#A17B50] mb-4 shadow-sm">
@@ -247,9 +249,8 @@ export default function CustomerLoginPage() {
         </div>
       </div>
 
-      {/* Footer */}
       <footer className="max-w-md mx-auto w-full text-center text-[10px] text-[#77695C]">
-        <p>© {currentYear ?? 2026} Elephantpath Coffee House. All rights reserved.</p>
+        <p>© {currentYear ?? 2026} ELEPHANTREK Coffee House. All rights reserved.</p>
       </footer>
     </div>
   );

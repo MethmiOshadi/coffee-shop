@@ -330,7 +330,7 @@ export default function CheckoutPage() {
             <Icon name="check" size={40} />
           </div>
           <p className="mt-6 text-[10px] font-bold uppercase tracking-[0.25em] text-[#A17B50]">
-            Elephantpath Coffee House
+            ELEPHANTREK Coffee House
           </p>
           <h1 className="mt-2.5 text-3xl font-bold tracking-tight sm:text-4xl">
             Order confirmed.
@@ -421,12 +421,16 @@ export default function CheckoutPage() {
       <header className="border-b border-[#E9E0D5] bg-[#F8F5EF]/90 backdrop-blur-md sticky top-0 z-40">
         <div className="mx-auto flex max-w-7xl items-center justify-between px-6 py-5 lg:px-12">
           <Link href="/" className="group flex items-center gap-3.5">
-            <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-[#30251E] text-[#D9BA91] shadow-md transition-transform group-hover:scale-105">
-              <span className="text-xl" aria-hidden="true">🐘</span>
+            <span className="flex h-11 w-11 items-center justify-center overflow-hidden rounded-2xl bg-[#30251E] shadow-md transition-transform group-hover:scale-105">
+              <img
+                src="/images/logo.png"
+                alt="ELEPHANTREK logo"
+                className="h-full w-full object-cover"
+              />
             </span>
             <div>
               <span className="block text-lg font-black tracking-widest text-[#30251E]">
-                ELEPHANTPATH
+                ELEPHANTREK
               </span>
               <span className="block text-[9px] font-bold uppercase tracking-[0.25em] text-[#9A846D]">
                 Secure Checkout

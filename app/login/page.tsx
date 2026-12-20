@@ -77,7 +77,6 @@ export default function LoginPage() {
 
   return (
     <div className="min-h-screen bg-[#F8F5EF] text-[#30251E] flex flex-col justify-between p-6">
-      {/* Top Header Navigation */}
       <div className="mx-auto w-full max-w-md flex justify-between items-center pt-2">
         <Link
           href="/"
@@ -85,13 +84,18 @@ export default function LoginPage() {
         >
           <Icon name="arrow-left" size={16} /> Back to Store
         </Link>
-        <div className="flex items-center gap-2">
-          <span className="text-xl">🐘</span>
-          <span className="text-xs font-black tracking-widest text-[#30251E]">ELEPHANTPATH</span>
+        <div className="flex items-center gap-2.5">
+          <span className="flex h-8 w-8 items-center justify-center overflow-hidden rounded-xl bg-[#30251E] shadow-sm">
+            <img
+              src="/images/logo.png"
+              alt="ELEPHANTREK logo"
+              className="h-full w-full object-cover"
+            />
+          </span>
+          <span className="text-xs font-black tracking-widest text-[#30251E]">ELEPHANTREK</span>
         </div>
       </div>
 
-      {/* Main Login Card */}
       <div className="w-full max-w-md mx-auto bg-white border border-[#E9E0D5] rounded-[32px] p-8 sm:p-10 shadow-sm my-auto">
         <div className="text-center mb-8">
           <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-[#30251E] text-[#D9BA91] shadow-md mb-4">
@@ -104,7 +108,7 @@ export default function LoginPage() {
             {isSignUp ? 'Create Admin Account' : 'Admin Portal Access'}
           </h1>
           <p className="text-xs text-[#77695C] mt-1">
-            {isSignUp ? 'Set up administrator credentials to manage Elephantpath.' : 'Enter your verified admin credentials to proceed.'}
+            {isSignUp ? 'Set up administrator credentials to manage ELEPHANTREK.' : 'Enter your verified admin credentials to proceed.'}
           </p>
         </div>
 
@@ -162,10 +166,9 @@ export default function LoginPage() {
         </div>
       </div>
 
-      {/* Footer copyright */}
       <div className="text-center py-4">
         <p className="text-[10px] font-bold uppercase tracking-widest text-[#A17B50]">
-          Elephantpath Security Systems
+          ELEPHANTREK Security Systems
         </p>
       </div>
     </div>
