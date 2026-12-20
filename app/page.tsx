@@ -345,14 +345,14 @@ export default function HomePage() {
           <Link
             href="/"
             className="flex items-center gap-3.5 group"
-            aria-label="Elephantpath Coffee"
+            aria-label="ELEPHANTREK Coffee"
           >
             <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-[#2C221E] text-[#D4A373] shadow-md transition-transform duration-300 group-hover:scale-105">
               <span className="text-xl" aria-hidden="true">🐘</span>
             </span>
             <div>
               <span className="block text-lg font-black tracking-widest text-[#2C221E]">
-                ELEPHANTPATH
+                ELEPHANTREK
               </span>
               <span className="block text-[9px] font-bold uppercase tracking-[0.25em] text-[#8C7A6B]">
                 Crafted Coffee Rituals
@@ -469,7 +469,7 @@ export default function HomePage() {
             </h1>
 
             <p className="max-w-lg text-sm sm:text-base leading-relaxed text-[#C2B2A3]">
-              Every batch at Elephantpath is micro-roasted to capture authentic flavors. Pick up seamlessly via Drive-Thru Express, table QR, or home delivery.
+              Every batch at ELEPHANTREK is micro-roasted to capture authentic flavors. Pick up seamlessly via Drive-Thru Express, table QR, or home delivery.
             </p>
 
             <div className="flex flex-wrap items-center gap-4 pt-2">
@@ -487,7 +487,7 @@ export default function HomePage() {
             <div className="relative aspect-[4/3] overflow-hidden rounded-3xl border border-white/10 shadow-2xl">
               <img
                 src="https://images.unsplash.com/photo-1442512595331-e89e73853f31?auto=format&fit=crop&w=1200&q=85"
-                alt="Elephantpath Espresso Crafting"
+                alt="ELEPHANTREK Espresso Crafting"
                 decoding="async"
                 className="h-full w-full object-cover"
               />
@@ -652,7 +652,7 @@ export default function HomePage() {
               </span>
             </h2>
             <p className="text-sm leading-relaxed text-[#66564A]">
-              Elephantpath is more than just coffee. It is a daily ritual blending rich heritage with modern speed. Every blend tells a story of careful micro-roasting, sustainable sourcing, and genuine care for your everyday moments.
+              ELEPHANTREK is more than just coffee. It is a daily ritual blending rich heritage with modern speed. Every blend tells a story of careful micro-roasting, sustainable sourcing, and genuine care for your everyday moments.
             </p>
             <div className="pt-2">
               <a
@@ -679,11 +679,11 @@ export default function HomePage() {
         <div className="mx-auto max-w-7xl flex flex-col items-center justify-between gap-6 px-6 sm:flex-row lg:px-12">
           <div className="flex items-center gap-3">
             <span className="text-xl">🐘</span>
-            <span className="text-xs font-black tracking-widest uppercase">ELEPHANTPATH COFFEE</span>
+            <span className="text-xs font-black tracking-widest uppercase">ELEPHANTREK COFFEE</span>
           </div>
 
           <p className="text-[11px] text-[#C2B2A3]">
-            © {currentYear ?? 2026} Elephantpath Coffee Shop. All rights reserved.
+            © {currentYear ?? 2026} ELEPHANTREK Coffee Shop. All rights reserved.
           </p>
         </div>
       </footer>
