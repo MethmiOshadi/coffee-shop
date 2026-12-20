@@ -35,7 +35,7 @@ const CATEGORIES = [
 const INITIAL_VISIBLE_ITEMS = 8;
 const LOAD_MORE_STEP = 8;
 const MENU_CACHE_KEY = 'brew_menu_cache';
-const MAX_CACHE_BYTES = 1_500_000; // ~1.5MB guard against Base64 bloat
+const MAX_CACHE_BYTES = 1_500_000;
 
 const parsePrice = (price: string) =>
   Number.parseFloat(price.replace(/[^0-9.]/g, '')) || 0;
@@ -189,9 +189,7 @@ export default function HomePage() {
           setLoading(false);
           hasCachedMenu = true;
         }
-      } catch {
-        // Ignore invalid cache
-      }
+      } catch {}
     };
 
     async function initialise() {
@@ -214,9 +212,7 @@ export default function HomePage() {
             } else {
               localStorage.removeItem(MENU_CACHE_KEY);
             }
-          } catch {
-            // Ignore storage quota errors
-          }
+          } catch {}
         } else if (!hasCachedMenu) {
           setMenuError(true);
         }
@@ -347,8 +343,12 @@ export default function HomePage() {
             className="flex items-center gap-3.5 group"
             aria-label="ELEPHANTREK Coffee"
           >
-            <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-[#2C221E] text-[#D4A373] shadow-md transition-transform duration-300 group-hover:scale-105">
-              <span className="text-xl" aria-hidden="true">🐘</span>
+            <span className="flex h-11 w-11 items-center justify-center overflow-hidden rounded-2xl bg-[#2C221E] shadow-md transition-transform duration-300 group-hover:scale-105">
+              <img
+                src="/images/logo.png"
+                alt="ELEPHANTREK logo"
+                className="h-full w-full object-cover"
+              />
             </span>
             <div>
               <span className="block text-lg font-black tracking-widest text-[#2C221E]">
@@ -678,7 +678,13 @@ export default function HomePage() {
       <footer className="border-t border-[#EADFCF] bg-[#2C221E] py-12 text-white">
         <div className="mx-auto max-w-7xl flex flex-col items-center justify-between gap-6 px-6 sm:flex-row lg:px-12">
           <div className="flex items-center gap-3">
-            <span className="text-xl">🐘</span>
+            <span className="flex h-8 w-8 items-center justify-center overflow-hidden rounded-lg bg-white/10">
+              <img
+                src="/images/logo.png"
+                alt="ELEPHANTREK logo"
+                className="h-full w-full object-cover"
+              />
+            </span>
             <span className="text-xs font-black tracking-widest uppercase">ELEPHANTREK COFFEE</span>
           </div>
 

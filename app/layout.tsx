@@ -14,7 +14,10 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Elephantpath Coffee Shop",
+  title: {
+    default: "ELEPHANTREK — Crafted Coffee Rituals",
+    template: "%s | ELEPHANTREK",
+  },
   description: "Crafted coffee rituals, ordering, and real-time menu management.",
 };
 
