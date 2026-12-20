@@ -3,8 +3,8 @@ import type { MetadataRoute } from 'next';
 export default function manifest(): MetadataRoute.Manifest {
   return {
     id: '/',
-    name: 'Elephantpath Coffee Shop',
-    short_name: 'Elephantpath',
+    name: 'ELEPHANTREK Coffee Shop',
+    short_name: 'ELEPHANTREK',
     description: 'Crafted coffee rituals, ordering, and real-time menu management.',
     scope: '/',
     start_url: '/',
